@@ -1,0 +1,502 @@
+Code VBA commenté, à coller dans le classeur « version finale (2026-12-19) »
+
+Ajoute Option Explicit (manquant dans Module1 et frmEtudiants) et des commentaires, comme le demande le sujet.
+Utilise CDbl pour les notes et retire la procédure vide Label4_Click.
+Ajoute Planche, appelée à l'ouverture des deux formulaires : fond blanc, Arial, gris, bordures fines.
+Le reste du code ne change pas.
+
+Dans Excel : Alt+F11, ouvrir chaque module (formulaire : clic droit › Code), Ctrl+A, coller le bloc.
+Puis Débogage › Compiler VBAProject, et enregistrer en .xlsm.
+
+
+-------------------------------------------------------------------------
+Module1
+-------------------------------------------------------------------------
+' Mini-projet VBA, gestion des étudiants (ENSAM, module Excel avancé)
+' Yassine El Aidous, Anas Kirm, Mohamed Mehlabi, décembre 2026
+' Module1
+
+Option Explicit
+
+' macros des boutons
+
+Sub Ouvrir()
+    frmEtudiants.Show
+End Sub
+
+Sub OuvrirNotes()
+    frmNotes.Show
+End Sub
+
+' bonus : export de la feuille Notes en PDF dans le dossier du classeur
+Sub Exporter()
+    Dim chemin As String
+
+    ' classeur pas encore enregistré = pas de dossier
+    If ThisWorkbook.Path = "" Then
+        MsgBox "Enregistrez d'abord le classeur."
+        Exit Sub
+    End If
+
+    ' sur OneDrive le chemin est une adresse web, l'export plante
+    If Left(ThisWorkbook.Path, 4) = "http" Then
+        MsgBox "Le classeur est dans OneDrive : enregistrez-le dans un dossier de l'ordinateur."
+        Exit Sub
+    End If
+
+    chemin = ThisWorkbook.Path & "\Notes.pdf"
+    ' en-tete avec le logo et pied de page avec nos noms : deja regles dans la mise en page de Notes
+    Sheets("Notes").ExportAsFixedFormat Type:=xlTypePDF, Filename:=chemin, OpenAfterPublish:=True
+    MsgBox "PDF créé : " & chemin
+End Sub
+
+' mise en forme des formulaires, comme le rapport : blanc, encre et gris
+Sub Planche(frm As Object)
+    Dim c As Control
+    On Error Resume Next    ' une propriété absente ne doit pas bloquer l'ouverture du formulaire
+    frm.BackColor = vbWhite
+    For Each c In frm.Controls
+        Select Case TypeName(c)
+        Case "Label"
+            c.Font.Name = "Arial"
+            c.ForeColor = RGB(85, 85, 85)
+            c.BackStyle = fmBackStyleTransparent
+        Case "TextBox", "ComboBox", "ListBox"
+            c.Font.Name = "Arial"
+            c.ForeColor = RGB(17, 17, 17)
+            c.BorderStyle = fmBorderStyleSingle    ' bordure plate, sans effet 3D
+            c.BorderColor = RGB(196, 196, 196)
+        Case "CommandButton"
+            c.Font.Name = "Arial"
+            c.ForeColor = RGB(17, 17, 17)
+            c.BackColor = RGB(242, 242, 242)
+        Case "Frame"
+            c.BackColor = vbWhite
+        End Select
+    Next c
+End Sub
+
+' logo de l'école en haut du formulaire : on descend les contrôles de 44 pt pour lui faire une bande.
+' Le logo vient de la feuille Accueil, exporté une fois en PNG dans le dossier temporaire
+' (une zone d'image ne lit qu'un fichier). Sans logo le formulaire s'ouvre quand même.
+Sub LogoFormulaire(frm As Object)
+    Dim ws As Worksheet, co As ChartObject, img As MSForms.Image, c As Control, fic As String
+    On Error GoTo fin
+    fic = Environ("TEMP") & "\logo_ensam_formulaire.png"
+    If Dir(fic) = "" Then
+        Set ws = ThisWorkbook.Sheets("Accueil")
+        ws.Shapes("Logo ENSAM").Copy
+        Set co = ws.ChartObjects.Add(0, 0, ws.Shapes("Logo ENSAM").Width, ws.Shapes("Logo ENSAM").Height)
+        co.Chart.ChartArea.Format.Fill.Visible = msoFalse
+        co.Chart.ChartArea.Format.Line.Visible = msoFalse
+        co.Chart.Paste
+        co.Chart.Export fic
+        co.Delete
+    End If
+    Set img = frm.Controls.Add("Forms.Image.1")    ' avant de descendre les autres : la ligne suivante lit le fichier
+    img.Picture = LoadPicture(fic)
+    For Each c In frm.Controls
+        If Not c Is img Then c.Top = c.Top + 44
+    Next c
+    frm.Height = frm.Height + 44
+    img.Left = 12: img.Top = 8: img.Width = 144: img.Height = 30
+    img.PictureSizeMode = fmPictureSizeModeZoom
+    img.BorderStyle = fmBorderStyleNone
+    img.BackStyle = fmBackStyleTransparent
+fin:
+End Sub
+
+
+-------------------------------------------------------------------------
+ThisWorkbook
+-------------------------------------------------------------------------
+' Mini-projet VBA, gestion des étudiants (ENSAM, module Excel avancé)
+' Yassine El Aidous, Anas Kirm, Mohamed Mehlabi, décembre 2026
+' ThisWorkbook
+
+Option Explicit
+
+' afficher l'accueil a l'ouverture
+Private Sub Workbook_Open()
+    Sheets("Accueil").Activate
+End Sub
+
+
+-------------------------------------------------------------------------
+frmEtudiants
+-------------------------------------------------------------------------
+' Mini-projet VBA, gestion des étudiants (ENSAM, module Excel avancé)
+' Yassine El Aidous, Anas Kirm, Mohamed Mehlabi, décembre 2026
+' frmEtudiants
+
+Option Explicit
+
+Dim f As Worksheet   ' feuille Etudiants
+
+Private Sub UserForm_Initialize()
+    Planche Me
+    Set f = Sheets("Etudiants")
+    cboFiliere.AddItem "Génie Mécanique"
+    cboFiliere.AddItem "Génie Industriel"
+    cboFiliere.AddItem "Génie Civil"
+    cboFiliere.AddItem "Intelligence Artificielle"
+    lstEtudiants.ColumnCount = 5
+    MiseEnPage
+    LogoFormulaire Me
+    Afficher
+End Sub
+
+' place un contrôle (en points)
+Private Sub Place(c As Control, ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single)
+    c.Left = l: c.Top = t: c.Width = w: c.Height = h
+End Sub
+
+' mise en page : zones de saisie à la hauteur d'une ligne, étiquettes centrées sur leur zone,
+' boutons en face des zones, liste assez large pour lire l'email en entier
+Private Sub MiseEnPage()
+    Me.Width = Me.Width - Me.InsideWidth + 540
+    Me.Height = Me.Height - Me.InsideHeight + 352
+    Place Label1, 12, 16, 56, 14
+    Place Label2, 12, 42, 56, 14
+    Place Label3, 12, 68, 56, 14
+    Place Label4, 12, 94, 56, 14
+    Place Label5, 12, 120, 56, 14
+    Place txtCode, 72, 12, 260, 20
+    Place txtNom, 72, 38, 260, 20
+    Place txtPrenom, 72, 64, 260, 20
+    Place txtEmail, 72, 90, 260, 20
+    Place cboFiliere, 72, 116, 260, 20
+    Place btnAjouter, 348, 12, 180, 20
+    Place btnModifier, 348, 38, 180, 20
+    Place btnSupprimer, 348, 64, 180, 20
+    Place btnRechercher, 348, 90, 180, 20
+    Place lstEtudiants, 12, 148, 516, 160
+    Place btnAfficher, 12, 320, 120, 22
+    Place btnVider, 210, 320, 120, 22
+    Place btnFermer, 408, 320, 120, 22
+    lstEtudiants.ColumnWidths = "40 pt;80 pt;70 pt;120 pt;190 pt"
+End Sub
+
+' derniere ligne remplie (colonne A)
+Function DerniereLigne() As Long
+    DerniereLigne = f.Cells(f.Rows.Count, 1).End(xlUp).Row
+End Function
+
+' renvoie la ligne du code, 0 si introuvable
+Function ChercherLigne(ByVal code As String) As Long
+    Dim i As Long
+    ChercherLigne = 0
+    For i = 2 To DerniereLigne()
+        If CStr(f.Cells(i, 1).Value) = code Then
+            ChercherLigne = i
+            Exit Function
+        End If
+    Next i
+End Function
+
+' remplit la liste avec la feuille
+Sub Afficher()
+    Dim i As Long, n As Long
+    lstEtudiants.Clear
+    For i = 2 To DerniereLigne()
+        lstEtudiants.AddItem f.Cells(i, 1).Value
+        n = lstEtudiants.ListCount - 1
+        lstEtudiants.List(n, 1) = f.Cells(i, 2).Value
+        lstEtudiants.List(n, 2) = f.Cells(i, 3).Value
+        lstEtudiants.List(n, 3) = f.Cells(i, 4).Value
+        lstEtudiants.List(n, 4) = f.Cells(i, 5).Value
+    Next i
+End Sub
+
+Private Sub btnAfficher_Click()
+    Afficher
+End Sub
+
+Private Sub btnAjouter_Click()
+    Dim L As Long
+
+    ' T1 : champs obligatoires
+    If txtCode.Value = "" Or txtNom.Value = "" Or txtEmail.Value = "" Then
+        MsgBox "Remplissez le code, le nom et l'email."
+        Exit Sub
+    End If
+
+    If Not EmailValide(txtEmail.Value) Then
+        MsgBox "Email invalide : il doit contenir @ et un point après."
+        Exit Sub
+    End If
+
+    ' code deja utilise ?
+    If ChercherLigne(txtCode.Value) > 0 Then
+        MsgBox "Ce code existe déjà."
+        Exit Sub
+    End If
+
+    L = DerniereLigne() + 1
+    f.Cells(L, 1).Value = txtCode.Value
+    f.Cells(L, 2).Value = UCase(txtNom.Value)
+    f.Cells(L, 3).Value = txtPrenom.Value
+    f.Cells(L, 4).Value = cboFiliere.Value
+    f.Cells(L, 5).Value = txtEmail.Value
+    Afficher
+    Vider
+    MsgBox "Étudiant ajouté."
+End Sub
+
+Private Sub btnModifier_Click()
+    Dim L As Long
+    L = ChercherLigne(txtCode.Value)
+    If L = 0 Then
+        MsgBox "Code introuvable."
+        Exit Sub
+    End If
+    ' memes controles qu'a l'ajout
+    If txtNom.Value = "" Or txtEmail.Value = "" Then
+        MsgBox "Remplissez le nom et l'email."
+        Exit Sub
+    End If
+    If Not EmailValide(txtEmail.Value) Then
+        MsgBox "Email invalide : il doit contenir @ et un point après."
+        Exit Sub
+    End If
+    f.Cells(L, 2).Value = UCase(txtNom.Value)
+    f.Cells(L, 3).Value = txtPrenom.Value
+    f.Cells(L, 4).Value = cboFiliere.Value
+    f.Cells(L, 5).Value = txtEmail.Value
+    Afficher
+    MsgBox "Étudiant modifié."
+End Sub
+
+Private Sub btnSupprimer_Click()
+    Dim L As Long
+    L = ChercherLigne(txtCode.Value)
+    If L = 0 Then
+        MsgBox "Code introuvable."
+        Exit Sub
+    End If
+    If MsgBox("Voulez-vous supprimer cet étudiant et ses notes ?", vbYesNo) = vbYes Then
+        SupprimerNotes CStr(txtCode.Value)
+        f.Rows(L).Delete
+        Afficher
+        Vider
+        MsgBox "Étudiant supprimé."
+    End If
+End Sub
+
+' ses notes partent avec lui (en partant du bas, pour ne pas sauter de ligne)
+Sub SupprimerNotes(ByVal code As String)
+    Dim n As Worksheet, i As Long
+    Set n = Sheets("Notes")
+    For i = n.Cells(n.Rows.Count, 1).End(xlUp).Row To 2 Step -1
+        If CStr(n.Cells(i, 1).Value) = code Then n.Rows(i).Delete
+    Next i
+End Sub
+
+' T1 : un email valide a quelque chose avant « @ » et un point après (nom@domaine.ma)
+Function EmailValide(ByVal e As String) As Boolean
+    Dim p As Long
+    p = InStr(e, "@")    ' InStr = 0 si pas de @
+    EmailValide = p > 1 And InStr(p + 2, e, ".") > 0 And Right(e, 1) <> "."
+End Function
+
+Private Sub btnRechercher_Click()
+    Dim L As Long
+    L = ChercherLigne(txtCode.Value)
+    If L = 0 Then
+        MsgBox "Aucun étudiant avec ce code."
+    Else
+        txtNom.Value = f.Cells(L, 2).Value
+        txtPrenom.Value = f.Cells(L, 3).Value
+        cboFiliere.Value = f.Cells(L, 4).Value
+        txtEmail.Value = f.Cells(L, 5).Value
+    End If
+End Sub
+
+' clic sur une ligne -> remplit les zones
+Private Sub lstEtudiants_Click()
+    Dim n As Long
+    n = lstEtudiants.ListIndex
+    If n = -1 Then Exit Sub
+    txtCode.Value = lstEtudiants.List(n, 0)
+    txtNom.Value = lstEtudiants.List(n, 1)
+    txtPrenom.Value = lstEtudiants.List(n, 2)
+    cboFiliere.Value = lstEtudiants.List(n, 3)
+    txtEmail.Value = lstEtudiants.List(n, 4)
+End Sub
+
+Sub Vider()
+    txtCode.Value = ""
+    txtNom.Value = ""
+    txtPrenom.Value = ""
+    cboFiliere.Value = ""
+    txtEmail.Value = ""
+End Sub
+
+Private Sub btnVider_Click()
+    Vider
+End Sub
+
+Private Sub btnFermer_Click()
+    Unload Me
+End Sub
+
+
+-------------------------------------------------------------------------
+frmNotes
+-------------------------------------------------------------------------
+' Mini-projet VBA, gestion des étudiants (ENSAM, module Excel avancé)
+' Yassine El Aidous, Anas Kirm, Mohamed Mehlabi, décembre 2026
+' frmNotes
+
+Option Explicit
+
+Dim x As Worksheet   ' Etudiants
+Dim y As Worksheet   ' Notes
+' fiche de l'étudiant choisi, créée par le code sous la liste des codes
+Dim vNom As MSForms.Label, vFiliere As MSForms.Label, vEmail As MSForms.Label
+Dim vNotes As MSForms.Label, vDecision As MSForms.Label
+
+' place un contrôle (en points)
+Private Sub Place(c As Control, ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single)
+    c.Left = l: c.Top = t: c.Width = w: c.Height = h
+End Sub
+
+' mise en page : une colonne d'étiquettes, une colonne de zones de saisie à la hauteur d'une ligne,
+' la fiche de l'étudiant entre le code et les notes, le bouton aligné sur les zones
+Private Sub MiseEnPage()
+    Me.Width = Me.Width - Me.InsideWidth + 330
+    Me.Height = Me.Height - Me.InsideHeight + 236
+    Place Label1, 24, 22, 60, 14
+    Place cboCode, 96, 18, 210, 22
+    Place Label2, 24, 124, 60, 14
+    Place txtNote1, 96, 120, 210, 22
+    Place Label3, 24, 158, 60, 14
+    Place txtNote2, 96, 154, 210, 22
+    Place btnEnregistrer, 96, 194, 210, 26
+End Sub
+
+' T2 : liste des codes remplie par une boucle
+Private Sub UserForm_Initialize()
+    Dim i As Long, haut As Single
+    Planche Me
+
+    MiseEnPage
+    LogoFormulaire Me
+    haut = cboCode.Top + cboCode.Height + 12    ' la fiche de l'étudiant sous la liste des codes
+    Set vNom = LigneFiche("NOM", haut)
+    Set vFiliere = LigneFiche("FILIÈRE", haut + 14)
+    Set vEmail = LigneFiche("EMAIL", haut + 28)
+    Set vNotes = LigneFiche("NOTES", haut + 42)
+    Set vDecision = Texte("", cboCode.Left + cboCode.Width - 60, haut + 42, 60, 8, True, RGB(17, 17, 17))
+    vDecision.TextAlign = fmTextAlignRight
+    Set x = Sheets("Etudiants")
+    Set y = Sheets("Notes")
+    For i = 2 To DerniereLigne(x)
+        cboCode.AddItem x.Cells(i, 1).Value
+    Next i
+End Sub
+
+Function DerniereLigne(ByVal ws As Worksheet) As Long
+    DerniereLigne = ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+End Function
+
+' meme fonctions que frmEtudiants mais avec la feuille en parametre
+Function ChercherLigne(ByVal ws As Worksheet, ByVal code As String) As Long
+    Dim i As Long
+    ChercherLigne = 0
+    For i = 2 To DerniereLigne(ws)
+        If CStr(ws.Cells(i, 1).Value) = code Then
+            ChercherLigne = i
+            Exit Function
+        End If
+    Next i
+End Function
+
+' une ligne de la fiche : étiquette grise à gauche, valeur en noir alignée sur les zones
+Private Function LigneFiche(ByVal titre As String, ByVal haut As Single) As MSForms.Label
+    Texte titre, Label1.Left, haut + 1, cboCode.Left - Label1.Left, 7, True, RGB(141, 141, 141)
+    Set LigneFiche = Texte("", cboCode.Left, haut, cboCode.Width - 64, 9, False, RGB(17, 17, 17))
+End Function
+
+Private Function Texte(ByVal t As String, ByVal gauche As Single, ByVal haut As Single, ByVal largeur As Single, _
+                       ByVal taille As Single, ByVal gras As Boolean, ByVal couleur As Long) As MSForms.Label
+    Set Texte = Me.Controls.Add("Forms.Label.1")
+    With Texte
+        .Caption = t
+        .Left = gauche
+        .Top = haut
+        .Width = largeur
+        .Height = 13
+        .BackStyle = fmBackStyleTransparent
+        .ForeColor = couleur
+        .Font.Name = "Arial"
+        .Font.Size = taille
+        .Font.Bold = gras
+    End With
+End Function
+
+' quand on choisit un code : la fiche de l'étudiant et ses notes déjà saisies
+Private Sub cboCode_Change()
+    Dim LE As Long, L As Long
+    vNom.Caption = "": vFiliere.Caption = "": vEmail.Caption = "": vNotes.Caption = "": vDecision.Caption = ""
+    LE = ChercherLigne(x, cboCode.Value)
+    If LE = 0 Then Exit Sub
+    vNom.Caption = x.Cells(LE, 2).Value & " " & x.Cells(LE, 3).Value
+    vFiliere.Caption = x.Cells(LE, 4).Value
+    vEmail.Caption = x.Cells(LE, 5).Value
+    L = ChercherLigne(y, cboCode.Value)
+    If L = 0 Then
+        vNotes.Caption = "pas encore de notes"
+    Else
+        vNotes.Caption = y.Cells(L, 3).Value & " et " & y.Cells(L, 4).Value & ", moyenne " & Format(y.Cells(L, 5).Value, "0.00")
+        vDecision.Caption = y.Cells(L, 6).Value
+        ' rouge seulement pour Ajourné, comme dans la feuille Notes
+        If vDecision.Caption = "Ajourné" Then vDecision.ForeColor = RGB(214, 39, 40) Else vDecision.ForeColor = RGB(17, 17, 17)
+    End If
+End Sub
+
+Private Sub btnEnregistrer_Click()
+    Dim L As Long, LE As Long
+    Dim n1 As Double, n2 As Double, moy As Double
+
+    If cboCode.Value = "" Then
+        MsgBox "Choisissez un code."
+        Exit Sub
+    End If
+
+    If Not IsNumeric(txtNote1.Value) Or Not IsNumeric(txtNote2.Value) Then
+        MsgBox "Les notes doivent être des nombres."
+        Exit Sub
+    End If
+
+    n1 = CDbl(txtNote1.Value)
+    n2 = CDbl(txtNote2.Value)
+    If n1 < 0 Or n1 > 20 Or n2 < 0 Or n2 > 20 Then
+        MsgBox "Les notes doivent être entre 0 et 20."
+        Exit Sub
+    End If
+
+    moy = (n1 + n2) / 2
+
+    ' deja des notes : on met a jour la ligne, sinon nouvelle ligne dans le tableau
+    L = ChercherLigne(y, cboCode.Value)
+    If L = 0 Then
+        y.ListObjects(1).ListRows.Add
+        L = y.ListObjects(1).ListRows(y.ListObjects(1).ListRows.Count).Range.Row
+    End If
+
+    LE = ChercherLigne(x, cboCode.Value)   ' pour recuperer le nom
+    y.Cells(L, 1).Value = cboCode.Value
+    y.Cells(L, 2).Value = x.Cells(LE, 2).Value
+    y.Cells(L, 3).Value = n1
+    y.Cells(L, 4).Value = n2
+    y.Cells(L, 5).Value = moy
+
+    If moy >= 10 Then
+        y.Cells(L, 6).Value = "Admis"
+    Else
+        y.Cells(L, 6).Value = "Ajourné"
+    End If
+    MsgBox "Notes enregistrées."
+    cboCode_Change   ' la fiche affiche les nouvelles notes
+End Sub

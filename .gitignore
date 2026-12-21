@@ -1,0 +1,10 @@
+Reçu/
+archive/
+__pycache__/
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+.~lock.*
+Mini_projet_VBA_Gestion_Etudiants_ENSAM.pdf

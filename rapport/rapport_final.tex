@@ -1,0 +1,356 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[letterspace=180]{microtype}
+\usepackage[margin=2.2cm,bottom=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,xcolor,colortbl,array,booktabs,listings,tikz,parskip,enumitem,titlesec,fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{positioning,arrows.meta,shapes.arrows,fadings}
+\tikzfading[name=fondu, inner color=transparent!0, outer color=transparent!100]
+
+% planche technique : papier blanc, encre, trois gris, un rouge pour l'état actif
+\definecolor{encre}{HTML}{111111}
+\definecolor{gris}{HTML}{555555}
+\definecolor{grismoyen}{HTML}{8D8D8D}
+\definecolor{grisclair}{HTML}{C4C4C4}
+\definecolor{actif}{HTML}{D62728}
+\color{encre}
+\setlist{nosep,leftmargin=1.2em}
+\setlist[itemize]{label={\color{grismoyen}\textendash}}
+\setlength{\parskip}{0.45em}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\heavyrulewidth}{0.5pt}\setlength{\lightrulewidth}{0.3pt}
+\arrayrulecolor{grismoyen}
+
+\newcommand{\caps}[1]{\textls{\MakeUppercase{#1}}}
+\newcommand{\etiquette}[1]{{\scriptsize\color{grismoyen}\caps{#1}}}
+\newlist{difsol}{description}{1}
+\setlist[difsol]{font=\normalfont, align=left, labelindent=0pt, labelwidth=2.9cm, labelsep=0.3cm, leftmargin=3.2cm, itemsep=0.2em, topsep=0.5em}
+\titleformat{\section}{\normalsize\bfseries}{\color{grismoyen}\thesection}{1em}{\caps}
+\titlespacing*{\section}{0pt}{1.4em}{0.5em}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.2em}
+
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\color{grismoyen}\scriptsize\caps{Gestion des étudiants en VBA}}
+\fancyfoot[R]{\color{grismoyen}\scriptsize\thepage}
+
+\lstset{language=[Visual]Basic, basicstyle=\ttfamily\small, columns=fullflexible,
+  keywordstyle=\bfseries, commentstyle=\color{grismoyen}, frame=l, framerule=0.4pt, rulecolor=\color{grisclair},
+  xleftmargin=1em, framexleftmargin=0.6em, aboveskip=0.5em, belowskip=0.3em, breaklines=true,
+  showstringspaces=false, inputencoding=utf8, extendedchars=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {É}{{\'E}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1}
+
+% capture : l'image si elle existe dans captures/, sinon un cadre fin à remplir
+\newcommand{\capture}[4][0.485\textwidth]{%
+  \begin{minipage}[t]{#1}\centering
+  \IfFileExists{captures/#2.png}{\fcolorbox{grisclair}{white}{\includegraphics[width=0.97\linewidth,height=#3,keepaspectratio]{captures/#2.png}}}%
+  {\tikz\draw[grisclair, dash pattern=on 2pt off 2pt] (0,0) rectangle (0.97\linewidth,#3) node[midway, grismoyen, font=\scriptsize]{captures/#2.png};}\\[0.3em]
+  {\small\color{gris}#4}
+  \end{minipage}}
+
+\newcounter{tableau}
+\newcommand{\legende}[1]{\refstepcounter{tableau}\par\centering\small\color{gris}Tableau \thetableau{}. #1\par}
+
+% drapeau du Maroc au trait : rectangle rouge, étoile verte en contour
+\newcommand{\drapeau}[1]{\begin{tikzpicture}[x=#1,y=#1]
+  \fill[actif] (0,0) rectangle (1.5,1);
+  \draw[green!45!black, line width=0.06*#1] (0.75,0.5)
+    \foreach \k in {0,...,4} { -- ({0.75+0.27*cos(90+144*\k)},{0.5+0.27*sin(90+144*\k)}) } -- cycle;
+  \end{tikzpicture}}
+
+\frenchsetup{StandardItemLabels=true}
+\begin{document}
+
+% ------------------------------------------------------------------ couverture
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  % grille de calque qui s'efface vers le bord
+  \begin{scope}[shift={(current page.center)}, yshift=1.9cm]
+    \draw[grisclair, line width=0.2pt, path fading=fondu] (-8,-6.5) grid[step=0.5] (8,6.5);
+    % axe en trait mixte
+    \draw[grismoyen, line width=0.3pt, dash pattern=on 9pt off 2pt on 1.5pt off 2pt] (-7.5,-4.6) -- (7.5,-4.6);
+
+    % formulaire frmEtudiants, au trait
+    \begin{scope}[shift={(-7,-3.9)}, line width=0.5pt]
+      \draw[fill=white] (0,0) rectangle (8.2,7.4);
+      \draw (0,6.9) -- (8.2,6.9);
+      \node[anchor=west, font=\scriptsize] at (0.15,7.15) {frmEtudiants};
+      \foreach \lab [count=\i] in {Code, Nom, Prénom, Filière, Email} {
+        \node[anchor=west, font=\scriptsize, gris] at (0.3,{6.75-0.58*\i}) {\lab};
+        \draw[fill=white] (1.6,{6.55-0.58*\i}) rectangle (5.2,{6.95-0.58*\i});
+      }
+      \node[anchor=west, font=\tiny\ttfamily] at (1.62,{6.75-0.58*5}) {omar.idrissi@edu.umi.ac.ma};
+      % liste à 5 colonnes
+      \draw[fill=white] (0.3,0.3) rectangle (5.2,3.4);
+      \foreach \y in {0.85,1.4,...,2.9} \draw[grisclair, line width=0.3pt] (0.3,\y) -- (5.2,\y);
+      \foreach \x in {1.1,2.1,3.0,4.1} \draw[grisclair, line width=0.3pt] (\x,0.3) -- (\x,3.4);
+      % boutons, Ajouter est l'état actif
+      \foreach \b [count=\i] in {Ajouter, Modifier, Supprimer, Rechercher, Afficher, Vider, Fermer} {
+        \draw[fill=white] (5.7,{6.55-0.82*\i}) rectangle (7.9,{6.95-0.82*\i+0.2});
+        \node[font=\scriptsize] at (6.8,{6.85-0.82*\i}) {\b};
+      }
+      \draw[actif, line width=0.8pt] (5.7,{6.55-0.82}) rectangle (7.9,{6.95-0.82+0.2});
+      \node[font=\scriptsize, actif] at (6.8,{6.85-0.82}) {Ajouter};
+    \end{scope}
+
+    % flèche creuse vers la feuille
+    \node[single arrow, draw=encre, fill=white, line width=0.5pt, minimum height=1.4cm, minimum width=0.9cm,
+          single arrow head extend=0.18cm] at (2.2,0.6) {};
+    \node[font=\scriptsize, gris] at (2.2,-0.15) {écrit};
+
+    % feuille Etudiants, au trait
+    \begin{scope}[shift={(3.2,-2.6)}, line width=0.5pt]
+      \foreach \c [count=\i from 0] in {Code, Nom, Filière} {
+        \draw[fill=white] ({1.4*\i},4.6) rectangle ({1.4*\i+1.4},5.1);
+        \node[font=\scriptsize\bfseries] at ({1.4*\i+0.7},4.85) {\c};
+      }
+      \foreach \r in {0,...,8} \draw[fill=white] (0,{4.1-0.5*\r}) rectangle (4.2,{4.6-0.5*\r});
+      \foreach \x in {1.4,2.8} \draw (\x,0.1) -- (\x,4.6);
+      \foreach \code/\nom [count=\r from 0] in {E001/ALAOUI, E002/BENNANI, E003/IDRISSI, E004/HAJJI, E005/EL AMRANI, E006/TAZI} {
+        \node[font=\tiny] at (0.7,{4.35-0.5*\r}) {\code};
+        \node[font=\tiny] at (2.1,{4.35-0.5*\r}) {\nom};
+      }
+      \node[font=\scriptsize, gris, anchor=west] at (0,-0.35) {feuille Etudiants};
+    \end{scope}
+  \end{scope}
+
+  % titre en capitales espacées, en bas à gauche
+  \node[anchor=south west, align=left, inner sep=0] at ([xshift=2.2cm, yshift=6.6cm]current page.south west)
+    {{\LARGE\bfseries\caps{Gestion des étudiants en VBA}}\\[0.5em]
+     {\color{gris}Rapport de mini-projet du module Excel avancé et VBA}};
+  \node[anchor=south west, align=left, inner sep=0, font=\small] at ([xshift=2.2cm, yshift=2.4cm]current page.south west)
+    {Yassine \textsc{El Aidous}\\ Anas \textsc{Kirm}\\ Mohamed \textsc{Mehlabi}\\[0.5em]
+     {\color{gris}Encadré par Pr. M. Timmi, décembre 2026}};
+  \node[anchor=south west, align=left, inner sep=0, font=\footnotesize, text=grismoyen] at ([xshift=2.2cm, yshift=1.3cm]current page.south west)
+    {\copyright{} 2026 nonee01. Tous droits réservés.\\ Code source : \href{https://github.com/nonee01/mini-projet-vba-ensam}{github.com/nonee01/mini-projet-vba-ensam}};
+  % logo ENSAM et drapeau, en bas à droite
+  \node[anchor=south east, inner sep=0] (logo) at ([xshift=-2.2cm, yshift=2.4cm]current page.south east)
+    {\includegraphics[height=1.25cm]{../src/LOGO_ENSAM.png}};
+  \node[anchor=south east, inner sep=0] at ([yshift=0.35cm]logo.north east) {\drapeau{0.42cm}};
+\end{tikzpicture}
+\end{titlepage}
+
+% ------------------------------------------------------------------ 1
+\section{Introduction}
+
+Le TP « Formulaire de gestion des étudiants » nous a donné un classeur qui enregistre les étudiants (code, nom, prénom, filière) à l'aide d'un formulaire.
+Il ne gardait ni l'adresse email, ni les notes, et il fallait savoir où cliquer pour l'utiliser.
+
+L'objectif du mini-projet est d'en faire une petite application complète.
+L'utilisateur arrive sur une page d'accueil, gère les étudiants, saisit leurs notes et obtient la moyenne et la décision sans écrire de formule.
+
+Par rapport au TP, nous avons ajouté :
+\begin{itemize}
+  \item la colonne Email et son contrôle de saisie (T1) ;
+  \item la feuille Notes et le formulaire \texttt{frmNotes} qui calcule la moyenne et la décision (T2) ;
+  \item la feuille Accueil, affichée à l'ouverture du classeur (T3) ;
+  \item l'export de la feuille Notes en PDF (bonus) ;
+  \item quelques statistiques et un graphique sur l'accueil.
+\end{itemize}
+Le classeur contient 12 étudiants répartis sur 4 filières, avec leurs notes.
+
+
+% ------------------------------------------------------------------ 2
+\section{Organisation de l'application}
+
+L'application tient dans un seul classeur \texttt{.xlsm}, sans mot de passe.
+Elle comporte trois feuilles, deux formulaires et deux modules de code.
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.6cm and 2.1cm, every node/.style={font=\small}, line width=0.5pt,
+  feuille/.style={draw, fill=white, minimum width=2.6cm, minimum height=0.8cm, align=center},
+  form/.style={draw, fill=white, double, double distance=1.2pt, minimum width=2.6cm, minimum height=0.8cm, align=center},
+  -{Triangle[open, length=6pt, width=5pt]}]
+\node[feuille] (acc) {Feuille Accueil};
+\node[form, right=of acc, yshift=0.75cm] (fe) {frmEtudiants};
+\node[form, right=of acc, yshift=-0.75cm] (fn) {frmNotes};
+\node[feuille, right=of fe] (et) {Feuille Etudiants};
+\node[feuille, right=of fn] (no) {Feuille Notes};
+\draw (acc.north) |- node[pos=0.75, above, font=\scriptsize, gris]{Ouvrir} (fe.west);
+\draw (acc.south) |- node[pos=0.75, below, font=\scriptsize, gris]{OuvrirNotes} (fn.west);
+\draw (fe) -- node[above, font=\scriptsize, gris]{écrit} (et);
+\draw (fn) -- node[below, font=\scriptsize, gris]{écrit} (no);
+\draw[grismoyen, dash pattern=on 3pt off 2pt] (et) -- node[midway, sloped, above, font=\scriptsize, gris]{codes} (fn);
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tabular}{@{}l l p{9.6cm}@{}}
+\toprule
+\textbf{Type} & \textbf{Nom} & \textbf{Rôle} \\ \midrule
+Feuille & Accueil & Page affichée à l'ouverture, avec les boutons Gérer les étudiants, Saisir les notes et Exporter les notes en PDF, les statistiques et le graphique. \\
+ & Etudiants & Tableau Code, Nom, Prénom, Filière, Email et un bouton qui ouvre \texttt{frmEtudiants}. \\
+ & Notes & Tableau Code, Nom, Note 1, Note 2, Moyenne, Décision et un bouton qui ouvre \texttt{frmNotes}. \\ \midrule
+Formulaire & frmEtudiants & Ajouter, modifier, supprimer, rechercher et afficher les étudiants. \\
+ & frmNotes & Choisir un code, saisir deux notes, enregistrer la moyenne et la décision. \\ \midrule
+Module & Module1 & Macros des boutons \texttt{Ouvrir}, \texttt{OuvrirNotes} et \texttt{Exporter}. \\
+ & ThisWorkbook & Procédure \texttt{Workbook\_Open}, qui affiche l'accueil. \\ \bottomrule
+\end{tabular}
+\legende{feuilles, formulaires et modules du classeur}
+\end{center}
+
+On a gardé \texttt{DerniereLigne} et \texttt{ChercherLigne} du TP dans chaque formulaire.
+Dans \texttt{frmNotes} elles prennent la feuille en paramètre, parce que ce formulaire travaille sur Etudiants et sur Notes.
+
+% ------------------------------------------------------------------ 3
+\section{Étapes de réalisation}
+
+\subsection*{T1 : compléter la fiche étudiant}
+
+Nous avons ajouté la colonne E (Email) dans la feuille, et la zone \texttt{txtEmail} dans \texttt{frmEtudiants}.
+La liste du formulaire a maintenant 5 colonnes, et Rechercher et Modifier gèrent aussi l'email.
+Dans \texttt{btnAjouter\_Click}, on vérifie la saisie avant d'écrire quoi que ce soit :
+\begin{lstlisting}
+If txtCode.Value = "" Or txtNom.Value = "" Or txtEmail.Value = "" Then
+    MsgBox "Remplissez le code, le nom et l'email."
+    Exit Sub
+End If
+If Not EmailValide(txtEmail.Value) Then
+    MsgBox "Email invalide : il doit contenir @ et un point après."
+    Exit Sub
+End If
+\end{lstlisting}
+\texttt{EmailValide} utilise \texttt{InStr} comme le demande le sujet, et vérifie en plus qu'il y a un point après le « @ » :
+\begin{lstlisting}
+p = InStr(e, "@")    ' InStr = 0 si pas de @
+EmailValide = p > 1 And InStr(p + 2, e, ".") > 0 And Right(e, 1) <> "."
+\end{lstlisting}
+Si un test échoue, \texttt{Exit Sub} sort de la procédure et la feuille n'est pas modifiée.
+Modifier fait les mêmes contrôles, et Supprimer efface aussi les notes de l'étudiant dans la feuille Notes.
+
+\begin{difsol}
+\item[\etiquette{Difficulté}] Au début on pouvait ajouter deux fois le même code, et \texttt{ChercherLigne} tombait toujours sur le premier.
+\item[\etiquette{Solution}] Avant l'ajout on appelle \texttt{ChercherLigne(txtCode.Value)}, et si le code existe déjà on affiche un message.
+\end{difsol}
+
+\subsection*{T2 : saisir les notes}
+
+La feuille Notes et le formulaire \texttt{frmNotes} sont nouveaux.
+À l'ouverture, une boucle remplit la liste des codes à partir de la feuille Etudiants :
+\begin{lstlisting}
+For i = 2 To DerniereLigne(x)    ' x = feuille Etudiants
+    cboCode.AddItem x.Cells(i, 1).Value
+Next i
+\end{lstlisting}
+Quand on clique sur Enregistrer, \texttt{IsNumeric} vérifie que les notes sont des nombres, puis on contrôle qu'elles sont entre 0 et 20.
+La moyenne est $(\text{Note 1} + \text{Note 2})/2$.
+À partir de 10 l'étudiant est Admis, sinon Ajourné.
+Si l'étudiant a déjà une ligne dans Notes on la met à jour, sinon on en ajoute une.
+Quand on choisit un code, \texttt{cboCode\_Change} remplit une fiche sous la liste : nom, filière, email, notes déjà saisies et décision, en rouge si l'étudiant est ajourné.
+Le formulaire crée cette fiche lui-même à l'ouverture (\texttt{Controls.Add}) et place les zones de notes sous elle (procédure \texttt{MiseEnPage}).
+
+\begin{difsol}
+\item[\etiquette{Difficulté}] En écrivant juste sous la dernière ligne, la nouvelle note se retrouvait en dehors du tableau Excel (sans sa mise en forme).
+\item[\etiquette{Solution}] On ajoute la ligne directement au tableau avec \texttt{ListRows.Add} :
+\end{difsol}
+\begin{lstlisting}
+If L = 0 Then    ' pas encore de notes pour ce code
+    y.ListObjects(1).ListRows.Add
+    L = y.ListObjects(1).ListRows(y.ListObjects(1).ListRows.Count).Range.Row
+End If
+\end{lstlisting}
+
+\subsection*{T3 : page d'accueil}
+
+Sur la feuille Accueil il y a trois boutons, reliés aux macros \texttt{Ouvrir}, \texttt{OuvrirNotes} et \texttt{Exporter} de Module1.
+Un mode d'emploi en bas de la feuille explique chaque bouton, pour qu'on puisse utiliser le classeur sans lire le rapport.
+Pour l'afficher à l'ouverture on utilise \texttt{Workbook\_Open} dans ThisWorkbook :
+\begin{lstlisting}
+Private Sub Workbook_Open()
+    Sheets("Accueil").Activate
+End Sub
+\end{lstlisting}
+
+\begin{difsol}
+\item[\etiquette{Difficulté}] Si les macros sont désactivées à l'ouverture, \texttt{Workbook\_Open} ne se lance pas.
+\item[\etiquette{Solution}] On enregistre le classeur avec Accueil comme feuille active, donc il s'ouvre quand même sur l'accueil.
+\end{difsol}
+
+\textbf{Statistiques.} À droite des boutons, on a ajouté quelques formules : nombre d'inscrits (\texttt{NBVAL}), admis et ajournés (\texttt{NB.SI}), taux de réussite et moyenne de la promo.
+Un petit tableau reprend ces chiffres par filière, avec un histogramme empilé admis/ajournés.
+Le plus compliqué était de compter les admis d'une filière, parce que la filière est dans Etudiants et la décision dans Notes.
+On a utilisé \texttt{SOMMEPROD} avec \texttt{NB.SI.ENS} pour croiser les deux feuilles.
+Comme ce sont des formules, tout se met à jour après chaque saisie.
+
+Pour la présentation, Etudiants et Notes sont des tableaux Excel avec l'en-tête figé.
+Une mise en forme conditionnelle écrit la décision Ajourné en rouge.
+On a aussi mis une validation des données sur les notes (0 à 20) et sur la filière.
+
+\subsection*{Bonus : export PDF}
+
+La macro \texttt{Exporter} crée \texttt{Notes.pdf} dans le dossier du classeur (\texttt{ThisWorkbook.Path}) avec \texttt{ExportAsFixedFormat Type:=xlTypePDF}.
+On a réglé la mise en page de Notes pour que le PDF tienne en largeur sur une page.
+L'en-tête porte le logo de l'ENSAM et le titre, le pied de page nos trois noms, le numéro de page et la date.
+Le PDF s'ouvre tout seul une fois créé (\texttt{OpenAfterPublish:=True}).
+
+\begin{difsol}
+\item[\etiquette{Difficulté}] Quand le classeur est ouvert depuis OneDrive, son chemin est une adresse web et l'export échoue.
+\item[\etiquette{Solution}] La macro teste \texttt{Left(ThisWorkbook.Path, 4) = "http"} et demande d'enregistrer le classeur en local.
+\end{difsol}
+
+% ------------------------------------------------------------------ 4
+\section{Produit réalisé}
+
+On suit un nouvel étudiant, E013, de sa création jusqu'au PDF.
+
+\vspace{0.5em}
+\capture[\textwidth]{accueil}{5.6cm}{1. À l'ouverture, la feuille Accueil : boutons, statistiques, graphique et mode d'emploi pour prendre le classeur en main.}
+
+\vspace{0.7em}
+\capture{etape2}{4.3cm}{2. « Gérer les étudiants » ouvre \texttt{frmEtudiants}, la liste montre les 12 étudiants.}\hfill
+\capture{erreur}{4.3cm}{3. E013 avec l'email \texttt{abc.edu.umi.ac.ma} : refusé, rien n'est écrit.}
+
+\vspace{0.7em}
+\capture{etape4}{4.3cm}{4. Email corrigé puis Ajouter : E013 arrive en bas de la liste.}\hfill
+\capture{etape5}{4.3cm}{5. « Saisir les notes », code E013 : la fiche indique « pas encore de notes ».}
+
+\vspace{0.7em}
+\capture{etape6}{4.3cm}{6. Enregistrer avec 12,5 et 8 : après le message, la fiche affiche la moyenne 10,25 et Admis.}\hfill
+\capture{etape7}{4.3cm}{7. Retour sur Accueil : 13 inscrits, 9 admis. « Exporter les notes en PDF » confirme le chemin du fichier.}
+
+\vspace{0.7em}
+\capture[\textwidth]{etape8}{6cm}{8. \texttt{Notes.pdf} s'ouvre : logo de l'ENSAM en en-tête, nos trois noms et la date en pied de page.}
+
+% ------------------------------------------------------------------ 5
+\section{Bilan}
+
+\begin{center}
+\begin{tabular}{@{}p{6.4cm} p{9.2cm}@{}}
+\toprule
+\textbf{Saisie testée} & \textbf{Résultat attendu} \\ \midrule
+Ajouter sans email & message, rien n'est écrit \\
+Email \texttt{abc.edu.umi.ac.ma} & message « @ et un point », rien n'est écrit \\
+Email \texttt{nom@gmail} & même message, rien n'est écrit \\
+Modifier avec un email sans « @ » & même message, rien n'est modifié \\
+Ajouter avec le code E001 & message « Ce code existe déjà » \\
+Ajouter E013 complet & nouvelle ligne dans Etudiants, 13 inscrits sur l'accueil \\
+Notes \texttt{abc} puis \texttt{25} & message « nombres », puis « entre 0 et 20 » \\
+Notes E013 : 12,5 et 8 & moyenne 10,25, Admis, nouvelle ligne \\
+Notes E013 : 9 et 10,5 & même ligne, 9,75, Ajourné \\
+Supprimer E013 & lignes retirées d'Etudiants et de Notes \\
+Fermer puis rouvrir le classeur & la feuille Accueil s'affiche \\
+\bottomrule
+\end{tabular}
+\legende{tests de saisies correctes et incorrectes}
+\end{center}
+
+\begin{difsol}
+\item[\etiquette{Limites}] L'email est contrôlé sur sa forme, pas sur son existence.
+La liste des codes de \texttt{frmNotes} n'est remplie qu'à l'ouverture du formulaire.
+Il y a toujours deux notes, sans coefficients.
+\item[\etiquette{Améliorations}] Ajouter des coefficients et un nombre de notes variable.
+Exporter un PDF par filière.
+Protéger les feuilles pour que les données ne se modifient que par les formulaires.
+\item[\etiquette{Répartition}] Yassine El Aidous a refait la mise en forme du classeur et rédigé le rapport.
+Anas Kirm s'est chargé des tests.
+Mohamed Mehlabi a fait la première version de l'application.
+\end{difsol}
+
+\end{document}
