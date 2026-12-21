@@ -450,6 +450,12 @@ def main():
     parts["xl/worksheets/sheet3.xml"] = notes(parts["xl/worksheets/sheet3.xml"].decode()).encode()
     acc, st = accueil(parts["xl/worksheets/sheet1.xml"].decode())
     parts["xl/worksheets/sheet1.xml"] = acc.encode()
+    # tab colours in the plate palette: ink for Accueil, mid grey for the two data sheets
+    for i, (nom, rgb) in enumerate([("Accueil", "111111"), ("Etudiants", "8C8C8C"), ("Notes", "8C8C8C")], start=1):
+        n = f"xl/worksheets/sheet{i}.xml"
+        x, k = re.subn(rf'<sheetPr codeName="{nom}">', rf'<sheetPr codeName="{nom}"><tabColor rgb="FF{rgb}"/>', parts[n].decode())
+        assert k == 1, nom
+        parts[n] = x.encode()
     parts["xl/tables/table1.xml"] = table(parts["xl/tables/table1.xml"].decode(), LAST).encode()
     parts["xl/tables/table2.xml"] = table(parts["xl/tables/table2.xml"].decode(), LAST).encode()
     wbx = parts["xl/workbook.xml"].decode()
