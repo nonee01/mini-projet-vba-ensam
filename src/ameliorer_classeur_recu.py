@@ -181,7 +181,9 @@ def etudiants(xml):
 
 
 def notes(xml):
-    rows = [row(1, [c_str(f"{c}1", t) for c, t in zip("ABCDEF", ["Code", "Nom", "Note 1", "Note 2", "Moyenne", "Décision"])])]
+    # headers sit over their data: centred for the centred columns, left for Nom
+    rows = [row(1, [c_str(f"{c}1", t, 0 if c == "B" else S["center"])
+                    for c, t in zip("ABCDEF", ["Code", "Nom", "Note 1", "Note 2", "Moyenne", "Décision"])])]
     for i, (code, nom, _, _, n1, n2) in enumerate(ETUDIANTS, start=2):
         m = (n1 + n2) / 2
         rows.append(row(i, [c_str(f"A{i}", code, S["center"]), c_str(f"B{i}", nom), c_num(f"C{i}", n1, S["dec"]),
