@@ -4,7 +4,7 @@ Sujet : `Mini_projet_VBA_Gestion_Etudiants_ENSAM.pdf` (document de l'école, pas
 Groupe : Yassine El Aidous, Anas Kirm, Mohamed Mehlabi.
 Code source : https://github.com/nonee01/mini-projet-vba-ensam
 
-© 2026 nonee01. Tous droits réservés.
+© 2026 Yassine El Aidous (nonee01). Tous droits réservés.
 
 ## À rendre
 

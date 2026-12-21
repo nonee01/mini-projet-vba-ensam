@@ -16,7 +16,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 GITHUB = "https://github.com/nonee01/mini-projet-vba-ensam"
-COPYRIGHT = "© 2026 nonee01. Tous droits réservés."
+COPYRIGHT = "© 2026 Yassine El Aidous (nonee01). Tous droits réservés."
 
 ICI = Path(__file__).resolve().parent.parent
 SRC = ICI / "Reçu" / "TP_VBA - original reçu sur WhatsApp (2026-12-18).xlsm"
