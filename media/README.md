@@ -26,3 +26,5 @@ Régénérer : `uv run --with pillow --with openpyxl python -I src/captures_form
 `Notes.pdf` : la feuille Notes exportée en PDF, comme le fait le bouton « Exporter les notes en PDF ».
 Rendu LibreOffice d'une copie où seule la feuille Notes est visible, puis `src/bandeau_notes.png` (logo et titre) posé dans l'en-tête par `src/tamponner_bandeau.py`, car LibreOffice ignore l'image d'en-tête (`&G`).
 Excel produit le même en-tête tout seul.
+
+`plate.webp` est le tour animé en tête du README, fait avec 01, 09, 10 et 07 par `scripts/github/plate.py` du dépôt Portfolio.

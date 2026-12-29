@@ -1,5 +1,9 @@
 # Mini-projet VBA : gestion des étudiants (ENSAM)
 
+![Le classeur, le formulaire des étudiants, la saisie des notes et l'export en PDF](media/plate.webp)
+
+Un classeur Excel qui gère les étudiants, leurs notes et leurs moyennes, avec des formulaires en VBA.
+
 Sujet : `Mini_projet_VBA_Gestion_Etudiants_ENSAM.pdf` (document de l'école, pas publié ici).
 Groupe : Yassine El Aidous, Anas Kirm, Mohamed Mehlabi.
 Code source : https://github.com/nonee01/mini-projet-vba-ensam
